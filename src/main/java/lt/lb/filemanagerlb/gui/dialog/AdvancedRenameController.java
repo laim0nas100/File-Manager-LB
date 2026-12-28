@@ -91,14 +91,13 @@ public class AdvancedRenameController extends MyBaseController {
     private SelectableViewProperties<TableItemObject> tableSelect;
     private int startingNumber;
     private int increment;
-    private ObservableList<TableItemObject> tableList;
+    private List<TableItemObject> tableList = new ArrayList<>();
     private ExtFolder folder;
     private Set<String> ignoredPaths = new HashSet<>();
 
     public void beforeShow(String title, ExtFolder folder) {
         super.beforeShow(title);
         this.setNumber();
-        tableList = FXCollections.observableArrayList();
         this.folder = folder;
         Tooltip tp = new Tooltip();
         tp.setText("Name =" + PathStringCommands.fileName + ", Name without extension =" + PathStringCommands.nameNoExt
@@ -182,7 +181,7 @@ public class AdvancedRenameController extends MyBaseController {
         tfStrReg.disableProperty().bind(selectedProperty);
         tfReplaceWith.disableProperty().bind(selectedProperty);
 
-        itemCount.textProperty().bind(Bindings.size(tableList).asString());
+        itemCount.textProperty().bind(Bindings.size(table.getItems()).asString());
 
         updateLists();
     }
@@ -190,12 +189,8 @@ public class AdvancedRenameController extends MyBaseController {
     public void updateLists() {
         ArrayList<ExtPath> array = new ArrayList<>();
         this.folder.collect(recursive.selectedProperty().get(), ExtPath.IS_NOT_DISABLED.and(ExtPath.isNot(folder)), BulkConsumer.fromCollection(array));
-        tableList.clear();
-        for (ExtPath s : array) {
-            tableList.add(new TableItemObject(s, ignoredPaths));
-        }
         this.fxDelegator.update("updateLists", () -> {
-            setTableItems(tableList);
+            setTableItems(array.stream().map(m -> new TableItemObject(m, ignoredPaths)).toList());
             buttonApply.setDisable(true);
         });
 
@@ -482,6 +477,11 @@ public class AdvancedRenameController extends MyBaseController {
 
     private void setTableItems(List<TableItemObject> items) {
         fxDelegator.update("setTable", () -> {
+            if (items != tableList) {
+                tableList.clear();
+                tableList.addAll(items);
+            }
+
             table.getItems().clear();
             boolean onlyDiff = showOnlyDifferences.isSelected();
             for (TableItemObject object : items) {
